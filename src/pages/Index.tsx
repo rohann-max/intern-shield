@@ -1,16 +1,29 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState } from 'react';
+import HeroSection from '@/components/HeroSection';
+import QuizStepper from '@/components/QuizStepper';
+import ResultsDisplay from '@/components/ResultsDisplay';
+import { calculateRisk, AssessmentResult } from '@/lib/quiz-data';
 
-// IMPORTANT: Fully REPLACE this with your own code
-const PlaceholderIndex = () => {
-  // PLACEHOLDER: Replace this entire return statement with the user's app.
-  // The inline background color is intentionally not part of the design system.
-  return (
-    <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: '#fcfbf8' }}>
-      <img data-lovable-blank-page-placeholder="REMOVE_THIS" src="/placeholder.svg" alt="Your app will live here!" />
-    </div>
-  );
+type View = 'hero' | 'quiz' | 'results';
+
+const Index = () => {
+  const [view, setView] = useState<View>('hero');
+  const [result, setResult] = useState<AssessmentResult | null>(null);
+
+  const handleQuizComplete = (answers: Record<string, string>) => {
+    const res = calculateRisk(answers);
+    setResult(res);
+    setView('results');
+  };
+
+  const handleRestart = () => {
+    setResult(null);
+    setView('hero');
+  };
+
+  if (view === 'quiz') return <QuizStepper onComplete={handleQuizComplete} />;
+  if (view === 'results' && result) return <ResultsDisplay result={result} onRestart={handleRestart} />;
+  return <HeroSection onStart={() => setView('quiz')} />;
 };
-
-const Index = PlaceholderIndex;
 
 export default Index;
