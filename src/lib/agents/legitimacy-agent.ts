@@ -20,29 +20,36 @@ export function runLegitimacyAgent(input: AnalysisInput): AgentResult {
   // Check offer letter
   const offerLetter = input.answers.offer_letter;
   if (offerLetter === 'no') {
-    score += 30;
+    score += 35;
     flags.push('No official offer letter received');
   } else if (offerLetter === 'informal') {
-    score += 20;
+    score += 25;
     flags.push('Only informal message received, no proper documentation');
   }
 
   // Check communication channel
   const communication = input.answers.communication;
   if (communication === 'avoided_formal') {
-    score += 30;
+    score += 35;
     flags.push('Recruiter avoided formal communication platforms');
   } else if (communication === 'whatsapp_only') {
-    score += 25;
+    score += 30;
     flags.push('Communication only via WhatsApp/Telegram');
   } else if (communication === 'mixed') {
     score += 10;
     flags.push('Mixed communication channels used');
   }
 
-  // Check for free email domains in document (not official)
+  // Combined: no offer letter + informal communication = critical
+  if ((offerLetter === 'no' || offerLetter === 'informal') &&
+      (communication === 'whatsapp_only' || communication === 'avoided_formal')) {
+    score = Math.max(score, 60);
+    flags.push('No formal documentation combined with informal communication — highly suspicious');
+  }
+
+  // Check for free email domains in document
   if (text.includes('@gmail.com') || text.includes('@yahoo.com') || text.includes('@hotmail.com')) {
-    score += 15;
+    score += 20;
     flags.push('Free email domain used instead of official company email');
   }
 
@@ -50,7 +57,7 @@ export function runLegitimacyAgent(input: AnalysisInput): AgentResult {
   if (text.length > 50) {
     const roleSignals = ROLE_SIGNALS.filter(kw => text.includes(kw));
     if (roleSignals.length === 0) {
-      score += 15;
+      score += 20;
       flags.push('No clear role description found in document');
     }
   }
@@ -58,7 +65,7 @@ export function runLegitimacyAgent(input: AnalysisInput): AgentResult {
   // Check selection process
   const selection = input.answers.selection_process;
   if (selection === 'no_process') {
-    score += 20;
+    score += 25;
     flags.push('No proper hiring process followed');
   }
 
