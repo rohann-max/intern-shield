@@ -157,7 +157,15 @@ const AnalysisResults = ({ result, onRestart }: Props) => {
           </div>
           <p className="text-sm text-muted-foreground">
             Risk Score — Confidence: <span className="text-primary font-medium">{result.confidence}</span>
+            {result.debugLog.weightingMode && (
+              <span className="block mt-1 text-xs text-muted-foreground/70">
+                ({result.debugLog.weightingMode})
+              </span>
+            )}
           </p>
+          {result.documentMessage && (
+            <p className="text-xs text-muted-foreground/70 mt-2 italic">{result.documentMessage}</p>
+          )}
         </div>
 
         {/* Detected Flags */}

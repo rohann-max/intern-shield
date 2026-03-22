@@ -1,4 +1,5 @@
 import { AgentResult, AnalysisInput } from './types';
+import { calculateLegitimacyScore } from './fuzzy-match';
 
 const NEGATIVE_KEYWORDS = [
   'scam', 'fraud', 'fake', 'cheating', 'illegal', 'ponzi',
@@ -6,35 +7,49 @@ const NEGATIVE_KEYWORDS = [
   'complaint', 'blacklisted', 'warning',
 ];
 
-const LEGITIMATE_SIGNALS = [
-  'established', 'founded', 'headquarters', 'office address',
-  'registered', 'incorporated', 'pvt ltd', 'private limited',
-  'llp', 'corporation', 'linkedin.com', 'glassdoor',
-];
-
 export function runReputationAgent(input: AnalysisInput): AgentResult {
   const flags: string[] = [];
   let score = 0;
   const text = input.extractedText.toLowerCase();
 
+  // Fuzzy legitimacy scoring (replaces binary matching)
+  if (text.length > 30) {
+    const legitimacy = calculateLegitimacyScore(input.extractedText);
+
+    // Convert legitimacy (0-100, higher=legit) to risk (0-100, higher=risky)
+    const legitimacyRisk = 100 - legitimacy.score;
+
+    if (legitimacy.score >= 70) {
+      score += Math.round(legitimacyRisk * 0.3); // Low penalty
+      flags.push(`Company legitimacy: ${legitimacy.details}`);
+    } else if (legitimacy.score >= 45) {
+      score += Math.round(legitimacyRisk * 0.5); // Medium penalty
+      flags.push(`Company legitimacy: ${legitimacy.details}`);
+    } else {
+      score += Math.round(legitimacyRisk * 0.7); // High penalty
+      flags.push('Weak company legitimacy — no strong verification signals found');
+    }
+
+    if (legitimacy.emailMatchScore < 0) {
+      score += 15;
+      flags.push('Free email domain used instead of official company email');
+    }
+  }
+
+  // Negative keyword detection
   const negatives = NEGATIVE_KEYWORDS.filter(kw => text.includes(kw));
   if (negatives.length >= 3) {
-    score += 65;
+    score += 55;
     flags.push('Strong negative reputation signals detected');
   } else if (negatives.length >= 2) {
-    score += 45;
+    score += 35;
     flags.push('Multiple negative reputation signals detected');
   } else if (negatives.length === 1) {
-    score += 25;
+    score += 20;
     flags.push(`Negative keyword found: "${negatives[0]}"`);
   }
 
-  const positives = LEGITIMATE_SIGNALS.filter(kw => text.includes(kw));
-  if (positives.length === 0 && text.length > 50) {
-    score += 25;
-    flags.push('No company registration or legitimacy signals found');
-  }
-
+  // Source-based scoring
   const source = input.answers.source;
   if (source === 'whatsapp_telegram') {
     score += 22;
@@ -46,11 +61,11 @@ export function runReputationAgent(input: AnalysisInput): AgentResult {
     score += 8;
     flags.push('Referral source — verify independently');
   } else if (source === 'linkedin_jobsite') {
-    score += 5;
+    score += 3;
   }
 
   if (!text.trim()) {
-    score += 12;
+    score += 10;
     flags.push('No document provided for reputation analysis');
   }
 
