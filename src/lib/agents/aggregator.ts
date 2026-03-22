@@ -40,23 +40,36 @@ export function analyzeRisk(input: AnalysisInput): FullAnalysisResult {
     criticalOverride = true;
   }
 
-  // Rule 2: Payment + urgency keywords → floor 90
+  // Rule 2: Payment + urgency → floor 90
   const urgencyAgent = agents.find(a => a.name === 'Urgency & Manipulation');
-  const hasUrgencyFlags = urgencyAgent && urgencyAgent.score >= 40;
-  if (paymentBeforeSelection && hasUrgencyFlags) {
+  if (paymentBeforeSelection && urgencyAgent && urgencyAgent.score >= 35) {
     finalScore = Math.max(finalScore, 90);
     allFlags.push('Critical: Payment demand combined with urgency tactics — high probability scam');
     criticalOverride = true;
   }
 
-  // Rule 3: No interview + WhatsApp/Telegram communication → floor 75
+  // Rule 3: No interview + informal comms → floor 75
   if (answers.selection_process === 'no_process' &&
       (answers.communication === 'whatsapp_only' || answers.communication === 'avoided_formal')) {
     finalScore = Math.max(finalScore, 75);
     criticalOverride = true;
   }
 
-  // Rule 4: Multiple critical flags should never result in Low risk
+  // Rule 4: 2 moderate flags → at least medium risk
+  const moderateFlagCount = [
+    answers.payment === 'yes_after',
+    answers.selection_process === 'basic_questions',
+    answers.offer_letter === 'informal',
+    answers.communication === 'mixed',
+    answers.stipend === 'commission',
+    answers.source === 'instagram_ads',
+  ].filter(Boolean).length;
+
+  if (moderateFlagCount >= 2) {
+    finalScore = Math.max(finalScore, 50);
+  }
+
+  // Rule 5: 3+ critical flags → at least medium
   const criticalFlagCount = [
     answers.payment === 'yes_before' || answers.payment === 'yes_after',
     answers.selection_process === 'no_process',
@@ -66,11 +79,12 @@ export function analyzeRisk(input: AnalysisInput): FullAnalysisResult {
   ].filter(Boolean).length;
 
   if (criticalFlagCount >= 3) {
-    finalScore = Math.max(finalScore, 50);
+    finalScore = Math.max(finalScore, 65);
     criticalOverride = true;
+  } else if (criticalFlagCount >= 2) {
+    finalScore = Math.max(finalScore, 50);
   }
 
-  // Clamp
   finalScore = Math.min(finalScore, 100);
 
   let riskLevel: 'low' | 'medium' | 'high' = 'low';
