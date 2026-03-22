@@ -17,43 +17,40 @@ export function runReputationAgent(input: AnalysisInput): AgentResult {
   let score = 0;
   const text = input.extractedText.toLowerCase();
 
-  // Check for negative keywords — stronger scoring
   const negatives = NEGATIVE_KEYWORDS.filter(kw => text.includes(kw));
   if (negatives.length >= 3) {
-    score += 70;
+    score += 65;
     flags.push('Strong negative reputation signals detected');
   } else if (negatives.length >= 2) {
-    score += 55;
+    score += 45;
     flags.push('Multiple negative reputation signals detected');
   } else if (negatives.length === 1) {
-    score += 30;
+    score += 25;
     flags.push(`Negative keyword found: "${negatives[0]}"`);
   }
 
-  // Check for legitimate signals
   const positives = LEGITIMATE_SIGNALS.filter(kw => text.includes(kw));
   if (positives.length === 0 && text.length > 50) {
-    score += 30;
+    score += 25;
     flags.push('No company registration or legitimacy signals found');
   }
 
-  // Check source credibility
   const source = input.answers.source;
-  if (source === 'college_portal') {
-    // Low risk — no penalty
+  if (source === 'whatsapp_telegram') {
+    score += 22;
+    flags.push('Discovered through informal/unverified channels');
+  } else if (source === 'instagram_ads') {
+    score += 18;
+    flags.push('Discovered through social media ads');
+  } else if (source === 'referral') {
+    score += 8;
+    flags.push('Referral source — verify independently');
   } else if (source === 'linkedin_jobsite') {
     score += 5;
-  } else if (source === 'instagram_ads') {
-    score += 20;
-    flags.push('Discovered through social media ads');
-  } else if (source === 'whatsapp_telegram') {
-    score += 25;
-    flags.push('Discovered through informal/unverified channels');
   }
 
-  // No text uploaded → weaker analysis
   if (!text.trim()) {
-    score += 15;
+    score += 12;
     flags.push('No document provided for reputation analysis');
   }
 

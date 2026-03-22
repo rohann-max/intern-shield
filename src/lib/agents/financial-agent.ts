@@ -17,45 +17,42 @@ export function runFinancialAgent(input: AnalysisInput): AgentResult {
   let score = 0;
   const text = input.extractedText.toLowerCase();
 
-  // Check payment requirement from answers — CRITICAL signal
   const payment = input.answers.payment;
   if (payment === 'yes_before') {
     score += 90;
     flags.push('Payment required BEFORE selection — major red flag');
   } else if (payment === 'yes_after') {
-    score += 50;
+    score += 45;
     flags.push('Payment required after selection — suspicious');
   }
 
-  // Check stipend structure
   const stipend = input.answers.stipend;
   if (stipend === 'unrealistic') {
-    score += 40;
+    score += 35;
     flags.push('Unrealistic earning promises');
   } else if (stipend === 'commission') {
-    score += 25;
+    score += 20;
     flags.push('Performance/commission-based pay — common in scams');
+  } else if (stipend === 'unpaid') {
+    score += 10;
+    flags.push('Unpaid internship — verify legitimacy');
   }
 
-  // Check document for payment keywords
   const paymentFound = PAYMENT_KEYWORDS.filter(kw => text.includes(kw));
   if (paymentFound.length >= 2) {
-    score = Math.max(score, 70);
-    score += 15;
+    score = Math.max(score, 60);
     flags.push(`Multiple payment-related terms found: "${paymentFound.slice(0, 2).join('", "')}"`);
   } else if (paymentFound.length === 1) {
-    score = Math.max(score, 50);
-    score += 10;
+    score = Math.max(score, 40);
     flags.push(`Payment-related term found: "${paymentFound[0]}"`);
   }
 
-  // Check for unrealistic earning claims
   const unrealistic = UNREALISTIC_KEYWORDS.filter(kw => text.includes(kw));
   if (unrealistic.length >= 2) {
-    score += 30;
+    score += 25;
     flags.push('Multiple unrealistic earning claims in document');
   } else if (unrealistic.length === 1) {
-    score += 20;
+    score += 15;
     flags.push('Unrealistic earning claims in document');
   }
 
