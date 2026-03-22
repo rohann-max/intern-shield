@@ -16,4 +16,5 @@ export type FullAnalysisResult = {
   confidence: 'High' | 'Medium';
   agents: AgentResult[];
   allFlags: string[];
+  criticalOverride: boolean;
 };
